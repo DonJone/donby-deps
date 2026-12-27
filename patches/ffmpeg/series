@@ -1,0 +1,9 @@
+# Ordered list of FFmpeg patches applied on top of FFMPEG_VER in versions.env.
+#
+# Directories:
+#   upstream/<name>.patch  - General fixes/optimizations submitted to code.ffmpeg.org.
+#                            Remove the entry after FFmpeg releases a version containing it.
+#   donby/<name>.patch     - Donby-specific patches that cannot be upstreamed.
+#                            Document the reason in the patch header.
+#
+# Blank lines and lines starting with '#' are ignored.

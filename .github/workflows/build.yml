@@ -1,0 +1,104 @@
+name: Build and Release donby-deps
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: 'Architecture to build'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - arm64
+          - x86_64
+      publish_release:
+        description: 'Publish artifacts to a GitHub Release (tag pushes always publish)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build macOS (${{ matrix.arch }})
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    if: >-
+      github.event_name != 'workflow_dispatch' ||
+      inputs.arch == 'all' ||
+      inputs.arch == matrix.arch
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host build tools only
+        run: brew install meson ninja pkg-config nasm
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          source versions.env
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            REL_VER="${GITHUB_REF_NAME#v}"
+          else
+            REL_VER="${DONBY_DEPS_VERSION}"
+          fi
+          echo "version=${REL_VER}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build, verify, and package (${{ matrix.arch }})
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          REL_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          ./scripts/build_all.sh --arch "${TARGET_ARCH}" --version "${REL_VER}" --package
+
+      - name: Upload architecture archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: donby-deps-${{ matrix.arch }}
+          path: dist/donby-deps-*.tar.xz
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate combined SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum donby-deps-*.tar.xz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" dist/donby-deps-*.tar.xz dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG_NAME}" dist/donby-deps-*.tar.xz dist/SHA256SUMS.txt \
+              --title "donby-deps ${TAG_NAME}" \
+              --generate-notes
+          fi
