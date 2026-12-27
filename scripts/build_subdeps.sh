@@ -63,7 +63,7 @@ if [ ! -f "${STAMP_DIR}/dav1d-${DAV1D_VER}.done" ]; then
     src="${SRC_ROOT}/dav1d-${DAV1D_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${STATIC_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=static \
         -Denable_tools=false -Denable_tests=false -Denable_examples=false -Denable_docs=false \
@@ -99,10 +99,10 @@ if [ ! -f "${STAMP_DIR}/freetype-${FREETYPE_VER}.done" ]; then
     src="${SRC_ROOT}/freetype-${FREETYPE_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${STATIC_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=static \
-        -Dbrotli=disabled -Dbzip2=disabled -Dharfbuzz=disabled -Dpng=disabled -Dzlib=system -Dtests=disabled
+        -Dbrotli=disabled -Dbzip2=disabled -Dharfbuzz=disabled -Dhvf=disabled -Dpng=disabled -Dzlib=system -Dtests=disabled
     meson compile -C "${src}/_build" -j "${CPU_COUNT}"
     meson install -C "${src}/_build"
     touch "${STAMP_DIR}/freetype-${FREETYPE_VER}.done"
@@ -114,7 +114,7 @@ if [ ! -f "${STAMP_DIR}/fribidi-${FRIBIDI_VER}.done" ]; then
     src="${SRC_ROOT}/fribidi-${FRIBIDI_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${STATIC_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=static \
         -Ddocs=false -Dbin=false -Dtests=false
@@ -129,7 +129,7 @@ if [ ! -f "${STAMP_DIR}/harfbuzz-${HARFBUZZ_VER}.done" ]; then
     src="${SRC_ROOT}/harfbuzz-${HARFBUZZ_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${STATIC_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=static \
         -Dtests=disabled -Ddocs=disabled -Dutilities=disabled \
@@ -173,7 +173,7 @@ if [ ! -f "${STAMP_DIR}/libass-${LIBASS_VER}.done" ]; then
     extract_tarball "${tb}" "${src}"
     # libharfbuzz.a is C++ and CoreText requires ApplicationServices/CoreFoundation.
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${OUT_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=shared \
         -Dcoretext=enabled -Dfontconfig=disabled -Ddirectwrite=disabled \
@@ -191,7 +191,7 @@ if [ ! -f "${STAMP_DIR}/libudfread-${LIBUDFREAD_VER}.done" ]; then
     src="${SRC_ROOT}/libudfread-${LIBUDFREAD_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${OUT_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=shared
     meson compile -C "${src}/_build" -j "${CPU_COUNT}"
@@ -205,7 +205,7 @@ if [ ! -f "${STAMP_DIR}/libbluray-${LIBBLURAY_VER}.done" ]; then
     src="${SRC_ROOT}/libbluray-${LIBBLURAY_VER}"
     extract_tarball "${tb}" "${src}"
     meson setup "${src}/_build" "${src}" \
-        "${MESON_ARCH_ARGS[@]}" \
+        ${MESON_ARCH_ARGS[@]+"${MESON_ARCH_ARGS[@]}"} \
         --prefix="${OUT_PREFIX}" --libdir=lib --buildtype=release \
         -Ddefault_library=shared \
         -Denable_tools=false -Denable_examples=false -Denable_docs=false \

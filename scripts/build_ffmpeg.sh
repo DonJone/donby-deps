@@ -97,8 +97,8 @@ EXTRA_LDFLAGS="-arch ${ARCH} -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L
         --strip="/usr/bin/strip" \
         --pkg-config="${HOST_BIN}/pkg-config" \
         --pkg-config-flags="--static" \
-        "${CROSS_FLAGS[@]}" \
-        "${ARCH_EXTRA_FLAGS[@]}" \
+        ${CROSS_FLAGS[@]+"${CROSS_FLAGS[@]}"} \
+        ${ARCH_EXTRA_FLAGS[@]+"${ARCH_EXTRA_FLAGS[@]}"} \
         --enable-shared \
         --disable-static \
         --enable-pic \
@@ -126,7 +126,8 @@ EXTRA_LDFLAGS="-arch ${ARCH} -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L
         --enable-bsfs \
         --enable-protocols \
         --extra-cflags="${EXTRA_CFLAGS}" \
-        --extra-ldflags="${EXTRA_LDFLAGS}"
+        --extra-ldflags="${EXTRA_LDFLAGS}" \
+        --extra-libs="-liconv"
 
     make -j "${CPU_COUNT}"
     make install

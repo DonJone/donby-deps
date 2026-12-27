@@ -12,7 +12,7 @@ HOST_ARCH="$(uname -m)"
 CPU_COUNT="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 
 log() {
-    printf '==> %s\n' "$*"
+    printf '==> %s\n' "$*" >&2
 }
 
 die() {
@@ -62,19 +62,19 @@ setup_isolated_host_tools() {
         required_tools+=(nasm)
     fi
 
-    local missing=()
+    local missing=""
     local tool found
     for tool in "${required_tools[@]}"; do
         found="$(PATH="${search_path}" command -v "${tool}" 2>/dev/null || true)"
         if [ -z "${found}" ]; then
-            missing+=("${tool}")
+            missing="${missing} ${tool}"
         else
             ln -sf "${found}" "${host_bin}/${tool}"
         fi
     done
 
-    if [ "${#missing[@]}" -gt 0 ]; then
-        die "Missing required host build tools: ${missing[*]}. Install with: brew install ${missing[*]}"
+    if [ -n "${missing}" ]; then
+        die "Missing required host build tools:${missing}. Install with: brew install${missing}"
     fi
 
     # Optional nasm on arm64 (harmless if absent)
