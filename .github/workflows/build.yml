@@ -16,32 +16,27 @@ on:
           - all
           - arm64
           - x86_64
-      publish_release:
-        description: 'Publish artifacts to a GitHub Release (tag pushes always publish)'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build macOS (${{ matrix.arch }})
-    runs-on: macos-26
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.arch == 'arm64' && '["arm64"]' || (github.event_name == 'workflow_dispatch' && inputs.arch == 'x86_64' && '["x86_64"]' || '["arm64", "x86_64"]')) }}
+  preflight:
+    name: Preflight (skip already-uploaded local assets)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      arches: ${{ steps.plan.outputs.arches }}
+      need_build: ${{ steps.plan.outputs.need_build }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install host build tools only
-        run: brew install meson ninja pkg-config nasm
-
-      - name: Resolve release version
-        id: ver
+      - name: Determine architectures needing CI build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_ARCH: ${{ inputs.arch }}
         run: |
           source versions.env
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
@@ -51,10 +46,62 @@ jobs:
           fi
           echo "version=${REL_VER}" >> "${GITHUB_OUTPUT}"
 
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            if [[ "${INPUT_ARCH}" == "arm64" ]]; then
+              TARGET_ARCHES=("arm64")
+            elif [[ "${INPUT_ARCH}" == "x86_64" ]]; then
+              TARGET_ARCHES=("x86_64")
+            else
+              TARGET_ARCHES=("arm64" "x86_64")
+            fi
+          else
+            TARGET_ARCHES=("arm64" "x86_64")
+          fi
+
+          MISSING=()
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            EXISTING="$(gh release view "${GITHUB_REF_NAME}" --json assets -q '.assets[].name' 2>/dev/null || true)"
+            for a in "${TARGET_ARCHES[@]}"; do
+              fname="donby-deps-${REL_VER}-macos-${a}.tar.xz"
+              if grep -Fxq "${fname}" <<< "${EXISTING}"; then
+                echo "Skipping ${a}: ${fname} already uploaded to ${GITHUB_REF_NAME}."
+              else
+                MISSING+=("${a}")
+              fi
+            done
+          else
+            MISSING=("${TARGET_ARCHES[@]}")
+          fi
+
+          if [[ "${#MISSING[@]}" -eq 0 ]]; then
+            echo "arches=[]" >> "${GITHUB_OUTPUT}"
+            echo "need_build=false" >> "${GITHUB_OUTPUT}"
+          else
+            JSON="$(printf '"%s",' "${MISSING[@]}")"
+            echo "arches=[${JSON%,}]" >> "${GITHUB_OUTPUT}"
+            echo "need_build=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+  build:
+    name: Build macOS (${{ matrix.arch }})
+    needs: preflight
+    if: needs.preflight.outputs.need_build == 'true'
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(needs.preflight.outputs.arches) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host build tools only
+        run: brew install meson ninja pkg-config nasm
+
       - name: Build, verify, and package (${{ matrix.arch }})
         env:
           TARGET_ARCH: ${{ matrix.arch }}
-          REL_VER: ${{ steps.ver.outputs.version }}
+          REL_VER: ${{ needs.preflight.outputs.version }}
         run: |
           ./scripts/build_all.sh --arch "${TARGET_ARCH}" --version "${REL_VER}" --package
 
@@ -67,9 +114,12 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: build
+    needs: [preflight, build]
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      needs.preflight.outputs.need_build == 'true' &&
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
