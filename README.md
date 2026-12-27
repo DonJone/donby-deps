@@ -7,7 +7,7 @@ Minimal, LGPL-clean macOS (`arm64` and `x86_64`, `minos <= 13.0`) prebuilt media
 Only the 8 shared libraries that Donby links directly are exposed under `donby-prefix/lib`:
 
 - FFmpeg (`libavformat`, `libavcodec`, `libavutil`, `libswresample`, `libswscale`)
-  - Pure LGPL (no `--enable-gpl`, no `--enable-version3`).
+  - Pure LGPLv3 (`--enable-version3`, no `--enable-gpl`; cleanly compatible with static OpenSSL 3.5 Apache-2.0).
   - VideoToolbox + AudioToolbox hardware acceleration.
   - Static `libdav1d` (AV1 software decode) and static `OpenSSL 3.5 LTS` (`SSL_CERT_FILE` / `ca_file` TLS).
   - Trimmed encoders (`aac`, `h264_videotoolbox`) and muxers (`mpegts`, `mp4`); `avfilter`, `avdevice`, and CLI tools disabled.

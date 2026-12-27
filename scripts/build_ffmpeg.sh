@@ -18,7 +18,7 @@ while [ "$#" -gt 0 ]; do
             cat <<EOF
 Usage: $0 [--arch arm64|x86_64] [--ffmpeg-src <path>] [--apply-patches]
 
-Builds trimmed, pure-LGPL FFmpeg shared libraries (libavformat, libavcodec,
+Builds trimmed, pure-LGPLv3 FFmpeg shared libraries (libavformat, libavcodec,
 libavutil, libswresample, libswscale) for Donby.
 When --ffmpeg-src is omitted, downloads FFMPEG_VER (${FFMPEG_VER}) from versions.env
 and applies patches/ffmpeg/series.
@@ -63,7 +63,7 @@ else
     FFMPEG_SRC="${SRC_ROOT}/ffmpeg-${FFMPEG_VER}"
     extract_tarball "${tb}" "${FFMPEG_SRC}"
     apply_patch_series "${FFMPEG_SRC}" "${REPO_ROOT}/patches/ffmpeg/series"
-    log "[ffmpeg:${ARCH}] Building FFmpeg ${FFMPEG_VER} (pure LGPL, Donby-trimmed)..."
+    log "[ffmpeg:${ARCH}] Building FFmpeg ${FFMPEG_VER} (pure LGPLv3, Donby-trimmed)..."
 fi
 
 export PATH="${HOST_BIN}:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -99,6 +99,7 @@ EXTRA_LDFLAGS="-arch ${ARCH} -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L
         --pkg-config-flags="--static" \
         ${CROSS_FLAGS[@]+"${CROSS_FLAGS[@]}"} \
         ${ARCH_EXTRA_FLAGS[@]+"${ARCH_EXTRA_FLAGS[@]}"} \
+        --enable-version3 \
         --enable-shared \
         --disable-static \
         --enable-pic \
